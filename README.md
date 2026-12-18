@@ -430,6 +430,24 @@ Event::on(
 );
 ```
 
+You can add fields to the transaction sent to AvaTax, such as a purchase order number for a single-use exemption certificate. The event fires for every sales order and sales invoice.
+
+```php
+<?php
+
+use surprisehighway\avatax\events\DefineTransactionEvent;
+use surprisehighway\avatax\services\SalesTaxService;
+use yii\base\Event;
+
+Event::on(
+    SalesTaxService::class,
+    SalesTaxService::EVENT_DEFINE_TRANSACTION,
+    function (DefineTransactionEvent $event) {
+        $event->transaction->withPurchaseOrderNo($event->order->myPurchaseOrderField);
+    }
+);
+```
+
 ## AvaTax Plugin Roadmap
 
 Some things to do, and ideas for potential features:

@@ -42,6 +42,7 @@ It then builds an `\Avalara\TransactionBuilder` (SalesOrder, not committed). `cr
 - **Shipping:** sent as its own line. `EVENT_APPLY_SHIPPING_CODE` can override its item and tax code.
 - **Discounts:** discount adjustments are sent as negative lines with `defaultDiscountCode`, or with the line item's tax code when the discount targets one line item.
 - **Exemption:** a logged-in customer's `avataxCustomerUsageType` is sent as the entity/use code.
+- **Extra fields:** `EVENT_DEFINE_TRANSACTION` hands handlers the finished `TransactionBuilder` before it is sent, for fields the plugin doesn't set, such as `purchaseOrderNo`.
 
 **Identifiers.**
 - The transaction code is `cr_{order.number}`. Refunds use `…-refund` plus a numeric suffix.
@@ -49,7 +50,7 @@ It then builds an `\Avalara\TransactionBuilder` (SalesOrder, not committed). `cr
 
 The plugin looks up the field handles above (`avataxTaxCode`, `avataxCustomerUsageType`, `avataxCustomerCode`) by exact name, and users depend on them. Do not rename them.
 
-**Caching.** API responses are cached in Craft's data cache. SalesOrder responses are keyed `avatax-{type}-{md5 order signature}` (order number, totals, line items, shipping address). Address validation is keyed `avatax-address-{md5}`. Invoices always call the API again and overwrite the cache entry. If you change which order data is sent to AvaTax, also update `getOrderSignature()`, or stale tax amounts will be served from cache.
+**Caching.** API responses are cached in Craft's data cache. SalesOrder responses are keyed `avatax-{type}-{md5 of the request}`, so every field sent to AvaTax, including fields added by `EVENT_DEFINE_TRANSACTION` handlers, is part of the key. Address validation is keyed `avatax-address-{md5}`. Invoices always call the API again and overwrite the cache entry.
 
 **Refunds.** `handleRefund()` compares the rounded refund amount to the payment amount:
 - **Full refund:** calls `refundTransaction` with `RefundType::C_FULL`.
