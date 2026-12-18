@@ -27,6 +27,7 @@ use craft\commerce\elements\Order;
 use craft\commerce\helpers\Currency;
 
 use surprisehighway\avatax\events\ApplyShippingCodeEvent;
+use surprisehighway\avatax\events\DefineTransactionEvent;
 use yii\base\Exception;
 use yii\log\Logger;
 
@@ -62,6 +63,12 @@ class SalesTaxService extends Component
      * Handlers may set $event->isValid = false to cancel tax calculation.
      */
     public const EVENT_BEFORE_CREATE_SALES_ORDER = 'beforeCreateSalesOrder';
+
+    /**
+     * @event DefineTransactionEvent Event raised before a sales order or sales invoice is sent to AvaTax.
+     * Handlers can add fields to $event->transaction.
+     */
+    public const EVENT_DEFINE_TRANSACTION = 'defineTransaction';
 
 
     // Public Methods
@@ -760,11 +767,18 @@ class SalesTaxService extends Component
             }
         }
 
+        if ($this->hasEventHandlers(self::EVENT_DEFINE_TRANSACTION)) {
+            $this->trigger(self::EVENT_DEFINE_TRANSACTION, new DefineTransactionEvent([
+                'order' => $order,
+                'transaction' => $t,
+            ]));
+        }
+
         // workaround to save the model as array for debug logging
         $m = $t; $model = $m->createAdjustmentRequest(null, null)['newTransaction'];
 
-        $signature = $this->getOrderSignature($order);
-        $cacheKey = 'avatax-'.$this->type.'-'.$signature;
+        // Cache by the request, so event handler fields change the key
+        $cacheKey = 'avatax-'.$this->type.'-'.md5(serialize($model));
         $cache = Craft::$app->getCache();
 
         // Check if tax request has been cached when not committing, if not make api call.
@@ -792,38 +806,6 @@ class SalesTaxService extends Component
         Avatax::error('Request to avatax.com failed', ['request' => json_encode($model), 'response' => json_encode($response)]);
 
         return false;
-    }
-
-    /**
-     * Returns a hash derived from the order's properties.
-     */
-    private function getOrderSignature(Order $order)
-    {
-        $orderNumber = $order->number;
-        $shipping = $order->getTotalShippingCost();
-        $discount = $order->getTotalDiscount();
-        $tax = $order->getTotalTax();
-        $total = $order->totalPrice;
-
-        $taxAddress = $this->getTaxAddress($order);
-        $addressLine1 = $taxAddress?->addressLine1;
-        $addressLine2 = $taxAddress?->addressLine2;
-        $city = $taxAddress?->locality;
-        $state = $taxAddress?->administrativeArea;
-        $zipCode = $taxAddress?->postalCode;
-        $country = $taxAddress?->countryCode;
-        $address = $addressLine1.$addressLine2.$city.$state.$zipCode.$country;
-
-        $lineItems = '';
-        foreach ($order->lineItems as $lineItem)
-        {
-            $itemCode = $lineItem->id;
-            $subtotal = $lineItem->subtotal;
-            $qty = $lineItem->qty;
-            $lineItems .= $itemCode.$subtotal.$qty;
-        }
-
-        return md5($orderNumber.$shipping.$discount.$tax.$total.$lineItems.$address);
     }
 
     /**
