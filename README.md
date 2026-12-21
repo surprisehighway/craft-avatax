@@ -448,6 +448,8 @@ Event::on(
 );
 ```
 
+Sales order responses are cached by the request sent to AvaTax, so the fields your handler adds are part of the cache key. Add values that stay the same while the cart is unchanged. A value that changes on every call, such as a timestamp or a random ID, means the cache never matches, and AvaTax is called each time the cart is recalculated.
+
 ## AvaTax Plugin Roadmap
 
 Some things to do, and ideas for potential features:
