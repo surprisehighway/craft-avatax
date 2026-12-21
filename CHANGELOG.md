@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/) and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 4.2.0 - 2026-12-21
+### Added
+- Added `SalesTaxService::EVENT_DEFINE_TRANSACTION`, which lets you add fields to the transaction sent to AvaTax, such as a purchase order number. [#73](https://github.com/surprisehighway/craft-avatax/pull/73)
+
+### Changed
+- Cached tax amounts are now keyed by the full request sent to AvaTax. Tax is recalculated when anything AvaTax sees changes, including the customer's entity/use code, tax codes and fields added by `EVENT_DEFINE_TRANSACTION`. Existing cached amounts are recalculated once after updating.
+
 ## 4.1.1 - 2026-11-24
 ### Fixed
 - Fixed a sales invoice being committed to AvaTax when tax wasn't calculated for the cart, such as when the Tax Calculation setting was disabled or `EVENT_BEFORE_CREATE_SALES_ORDER` canceled it. AvaTax no longer records tax the customer wasn't charged.
